@@ -1,0 +1,3 @@
+bedrooms,bathrooms,toilets,parking_space,title,town,state,estimated_price,timestamp,lga,area,condition
+2,2,2,1,Terraced Duplexes,lekki,Lagos,32402000.0,2025-10-12 09:23:33.211676,,,
+3,3,3,3,Flat,,Lagos,24769916.67,2025-10-13 08:36:06.299632,lekki,island,2.0

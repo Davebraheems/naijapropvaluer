@@ -1,0 +1,4 @@
+state,lga,area,title,bedrooms,bathrooms,toilets,parking_space,condition,estimated_price,timestamp
+Lagos,ikeja,,Flat,3,2,2,1,3,26240500,2025-10-31 20:00:25.452193
+Kano,kano,,Detached Duplex,2,2,2,2,2,113102500,2025-10-31 20:02:07.078911
+Enugu,enugu,,Terraced Duplexes,1,2,1,2,1,72613000,2025-10-31 20:05:31.213807

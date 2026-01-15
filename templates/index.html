@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>NaijaPropValuer — Estate Valuation</title>
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#0b4fa4;
+    --accent-strong:#0a3f86;
+    --success:#10b981;
+    --shadow: 0 6px 18px rgba(11,79,164,0.06);
+    --radius:12px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:#111827}
+  .app{
+    display:grid;
+    grid-template-columns:260px 1fr;
+    min-height:100vh;
+  }
+
+  /* SIDEBAR */
+  .sidebar{
+    background:#f1f3f6;
+    border-right:1px solid #e6e9ee;
+    padding:28px 18px;
+    box-sizing:border-box;
+  }
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .brand .logo{width:42px;height:42px;border-radius:8px;background:linear-gradient(180deg,var(--accent),var(--accent-strong));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  .brand h1{font-size:16px;margin:0}
+  .brand p{margin:0;font-size:12px;color:var(--muted)}
+  .menu{margin-top:18px}
+  .menu button{
+    display:flex;align-items:center;gap:12px;width:100%;
+    padding:10px 12px;border-radius:8px;border:0;background:transparent;color:#111827;text-align:left;cursor:pointer;font-size:14px;
+  }
+  .menu button.active{background:#e9eefb;color:var(--accent-strong)}
+  .menu button:hover{background:#f5f7fb}
+
+  /* TOPBAR + CONTENT */
+  .main{
+    padding:22px 28px;
+    box-sizing:border-box;
+  }
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .topbar .title h2{margin:0;font-size:28px}
+  .topbar .title p{margin:0;color:var(--muted)}
+  .topbar .actions{display:flex;gap:12px;align-items:center}
+  .btn{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:0;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid #e2e8f0}
+
+  /* GRID cards */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:18px}
+  .card{
+    background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);
+  }
+  .card h3{margin:0;font-size:14px;color:var(--muted)}
+  .card .value{font-size:22px;margin-top:8px;font-weight:700}
+
+  /* Large chart area (placeholder) */
+  .chart{
+    margin-top:18px;background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:var(--shadow)
+  }
+
+  /* Panels / forms */
+  .panel{background:var(--card);padding:20px;border-radius:var(--radius);box-shadow:var(--shadow);margin-top:18px}
+  .panel h4{margin:0 0 12px 0}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="number"], select{
+    width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #e6e9ee;font-size:14px;background:#fff;
+  }
+  .form-row{margin-bottom:12px}
+  .result-box{margin-top:12px;padding:12px;border-radius:8px;background:#f0fdf4;border:1px solid rgba(16,185,129,0.12);font-weight:700}
+
+  /* reports table */
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid #eef2f7;text-align:left;font-size:14px}
+  th{background:transparent;color:var(--muted);font-weight:600}
+  .search-row{display:flex;gap:12px;align-items:center}
+
+  /* responsive */
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+    .sidebar{display:flex;gap:12px;overflow:auto;padding:12px}
+    .menu{display:flex;gap:6px}
+    .cards{grid-template-columns:1fr}
+    .grid-2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">NP</div>
+      <div>
+        <h1>Estate Valuation</h1>
+        <p>Nigeria</p>
+      </div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <button id="nav-dashboard" class="active">🏠 Dashboard</button>
+      <button id="nav-new">➕ New Valuation</button>
+      <button id="nav-reports">📄 Reports</button>
+      <button id="nav-trends">📈 Market Trends</button>
+      <button id="nav-settings">⚙️ Settings</button>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="title">
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-sub">Welcome to your estate valuation system</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="new-valuation-btn">+ New Valuation</button>
+        <button class="btn ghost" id="download-btn">Download CSV</button>
+      </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <section id="page-dashboard">
+      <div class="cards">
+        <div class="card">
+          <h3>Total Valuations</h3>
+          <div class="value" id="total-valuations">0</div>
+          <div style="color:var(--success);font-size:12px;margin-top:8px">+0% from last month</div>
+        </div>
+
+        <div class="card">
+          <h3>Avg Property Value</h3>
+          <div class="value" id="avg-value">₦0</div>
+          <div style="color:var(--success);font-size:12px;margin-top:8px">+0% from last month</div>
+        </div>
+
+        <div class="card">
+          <h3>Reports Generated</h3>
+          <div class="value" id="reports-count">0</div>
+        </div>
+
+        <div class="card">
+          <h3>Market Trend (6 months)</h3>
+          <div class="value" id="market-trend">+0%</div>
+          <div style="color:var(--muted);font-size:12px;margin-top:8px">Last 6 months</div>
+        </div>
+      </div>
+
+      <div class="chart panel" aria-hidden>
+        <h4>Price Trends (Last 6 Months)<canvas id="dashboardChart"></canvas></h4>
+        
+        <div id="chart-placeholder" style="height:220px;display:flex;align-items:center;justify-content:center;color:var(--muted)">
+          Chart placeholder (add chart library later)
+        </div>
+      </div>
+    </section>
+
+    <!-- New Valuation Page -->
+    <section id="page-new" style="display:none">
+      <div class="panel">
+        <h3>New Property Valuation</h3>
+        <p style="color:var(--muted);margin-top:6px">Enter property details to get an AI-powered automated valuation</p>
+
+        <div class="panel" style="margin-top:14px">
+          <h4>Location Details</h4>
+          <div class="form-row">
+            <label>State</label>
+            <select id="state" >
+              <option value="">Select state</option>
+              <option>Abuja</option><option>Lagos</option><option>Kano</option><option>Enugu</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>LGA (e.g., Ikeja)</label>
+              <input type="text" id="lga" placeholder="Ikeja">
+            </div>
+            <div class="form-row">
+              <label>Area / Neighborhood (optional)</label>
+              <input type="text" id="area" placeholder="Victoria Island">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h4>Property Details</h4>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Property Type</label>
+              <select id="title">
+                <option>Detached Duplex</option>
+                <option>Terraced Duplexes</option>
+                <option>Bungalow</option>
+                <option>Flat</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label>Bedrooms</label>
+              <input type="number" id="bedrooms" value="3" min="0">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Bathrooms</label>
+              <input type="number" id="bathrooms" value="2" min="0">
+            </div>
+            <div class="form-row">
+              <label>Toilets</label>
+              <input type="number" id="toilets" value="2" min="0">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Parking Spaces</label>
+              <input type="number" id="parking_space" value="1" min="0">
+            </div>
+            <div class="form-row">
+              <label>Condition (1-5)</label>
+              <input type="number" id="condition" value="4" min="1" max="5">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn" id="estimate-btn">Get Estimate</button>
+            <button class="btn ghost" id="save-btn">Save Valuation</button>
+            <div style="flex:1"></div>
+            <div id="estimate-result" class="result-box" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reports Page -->
+    <section id="page-reports" style="display:none">
+      <div class="panel">
+        <h3>Valuation Reports</h3>
+        <p style="color:var(--muted)">View and manage all your property valuation reports</p>
+
+        <div class="search-row" style="margin-top:12px">
+          <input id="report-search" type="text" placeholder="Search reports..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #e6e9ee" />
+          <select id="report-filter" style="padding:10px;border-radius:8px;border:1px solid #e6e9ee">
+            <option value="">All Reports</option>
+            <option>Detached Duplex</option><option>Terraced Duplexes</option><option>Bungalow</option><option>Flat</option>
+          </select>
+          <button class="btn ghost" id="refresh-reports">Refresh</button>
+        </div>
+
+        <div style="margin-top:16px;overflow:auto">
+          <table id="reports-table">
+            <thead><tr id="reports-head"><th>Timestamp</th><th>State</th><th>Town</th><th>Type</th><th>Bedrooms</th><th>Estimate</th><th>Actions</th></tr></thead>
+            <tbody id="reports-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trends / Settings placeholders -->
+    <section id="page-trends" style="display:none">
+      <div class="panel"><h3>Market Trends</h3><p style="color:var(--muted)"></p></div>
+      <canvas id="marketTrendsChart" style="width:100%; height:400px;"></canvas>
+    </section>
+
+    <section id="page-settings" style="display:none">
+      <div class="panel"><h3>Settings</h3><p style="color:var(--muted)">Preferences and API keys.</p></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Simple SPA navigation
+  const pages = {
+    dashboard: document.getElementById('page-dashboard'),
+    newpage: document.getElementById('page-new'),
+    reports: document.getElementById('page-reports'),
+    trends: document.getElementById('page-trends'),
+    settings: document.getElementById('page-settings')
+  };
+  const title = document.getElementById('page-title');
+  const subtitle = document.getElementById('page-sub');
+
+  function showPage(key){
+    // hide all
+    Object.values(pages).forEach(p => p.style.display = 'none');
+    // menu active
+    document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active'));
+    // show target
+    if(key === 'dashboard'){
+      pages.dashboard.style.display = '';
+      document.getElementById('nav-dashboard').classList.add('active');
+      title.innerText = 'Dashboard';
+      subtitle.innerText = 'Welcome to your estate valuation system';
+      loadDashboard();
+    } else if(key === 'new'){
+      pages.newpage.style.display = '';
+      document.getElementById('nav-new').classList.add('active');
+      title.innerText = 'New Property Valuation';
+      subtitle.innerText = 'Enter property details to get an AI-powered automated valuation';
+    } else if(key === 'reports'){
+      pages.reports.style.display = '';
+      document.getElementById('nav-reports').classList.add('active');
+      title.innerText = 'Valuation Reports';
+      subtitle.innerText = 'View and manage all your property valuation reports';
+      loadReports();
+    } else if(key === 'trends'){
+      pages.trends.style.display = '';
+      document.getElementById('nav-trends').classList.add('active');
+      title.innerText = 'Market Trends';
+      subtitle.innerText = 'Price trends and analytics';
+    } else if(key === 'settings'){
+      pages.settings.style.display = '';
+      document.getElementById('nav-settings').classList.add('active');
+      title.innerText = 'Settings';
+      subtitle.innerText = 'Application preferences';
+    }
+  }
+
+  // nav bindings
+  document.getElementById('nav-dashboard').onclick = () => showPage('dashboard');
+  document.getElementById('nav-new').onclick = () => showPage('new');
+  document.getElementById('nav-reports').onclick = () => showPage('reports');
+  document.getElementById('nav-trends').onclick = () => showPage('trends');
+  document.getElementById('nav-settings').onclick = () => showPage('settings');
+  document.getElementById('new-valuation-btn').onclick = () => showPage('new');
+  document.getElementById('download-btn').onclick = async () => {
+    try {
+      const resp = await fetch('/download');
+      if(!resp.ok) throw new Error('No file');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'valuations.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert('No saved valuations yet.');
+    }
+  };
+
+  // Dashboard loader (fetch /valuations and compute simple metrics)
+  async function loadDashboard(){
+    try {
+      const resp = await fetch('/valuations');
+      if(!resp.ok) {
+        // no data
+        document.getElementById('total-valuations').innerText = '0';
+        document.getElementById('avg-value').innerText = '₦0';
+        document.getElementById('reports-count').innerText = '0';
+        document.getElementById('market-trend').innerText = '+0%';
+        return;
+      }
+      const data = await resp.json();
+      const total = data.length;
+      const prices = data.map(d => Number(d.estimated_price || d.price || 0));
+      const avg = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length) : 0;
+      document.getElementById('total-valuations').innerText = total.toLocaleString();
+      document.getElementById('avg-value').innerText = '₦' + avg.toLocaleString();
+      document.getElementById('reports-count').innerText = total.toLocaleString();
+
+      // Market trend: compare average of last 3 months vs previous 3 months (simple)
+      const byMonth = {}; // yyyy-mm -> [prices]
+      data.forEach(r => {
+        const ts = r.timestamp || r.time || r.date || '';
+        const d = ts ? new Date(ts) : null;
+        const ym = d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` : 'unknown';
+        if(!byMonth[ym]) byMonth[ym]=[];
+        byMonth[ym].push(Number(r.estimated_price||r.price||0));
+      });
+      // sort months desc
+      const months = Object.keys(byMonth).filter(m=>m!=='unknown').sort().slice(-6);
+      const last3 = months.slice(-3);
+      const prev3 = months.slice(0,3);
+      const avgLast3 = last3.length ? Math.round(last3.flatMap(m=>byMonth[m]).reduce((a,b)=>a+b,0)/ last3.flatMap(m=>byMonth[m]).length) : 0;
+      const avgPrev3 = prev3.length ? Math.round(prev3.flatMap(m=>byMonth[m]).reduce((a,b)=>a+b,0)/ prev3.flatMap(m=>byMonth[m]).length) : 0;
+      let pct = 0;
+      if(avgPrev3>0) pct = ((avgLast3-avgPrev3)/avgPrev3)*100;
+      document.getElementById('market-trend').innerText = (pct>=0?'+':'') + pct.toFixed(1) + '%';
+    } catch(err){
+      console.error(err);
+    }
+  }
+
+  // New Valuation: predict & save
+  let lastEstimate = null;
+  let lastData = null;
+
+  document.getElementById('estimate-btn').addEventListener('click', async (e)=>{
+    e.preventDefault();
+    const payload = {
+      state: document.getElementById('state').value,
+      lga: document.getElementById('lga').value,
+      area: document.getElementById('area').value,
+      title: document.getElementById('title').value,
+      bedrooms: Number(document.getElementById('bedrooms').value||0),
+      bathrooms: Number(document.getElementById('bathrooms').value||0),
+      toilets: Number(document.getElementById('toilets').value||0),
+      parking_space: Number(document.getElementById('parking_space').value||0),
+      condition: Number(document.getElementById('condition').value||4)
+    };
+
+    try {
+      const resp = await fetch('/predict', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if(json.estimated_price !== undefined){
+        lastEstimate = json.estimated_price;
+        lastData = payload;
+        const el = document.getElementById('estimate-result');
+        el.style.display = '';
+        el.innerText = `Estimated Price: ₦${Number(lastEstimate).toLocaleString()}`;
+      } else {
+        alert('Prediction failed: ' + (json.error || 'Unknown error'));
+      }
+    } catch(err){
+      console.error(err); alert('Unable to reach /predict');
+    }
+  });
+
+  document.getElementById('save-btn').addEventListener('click', async ()=>{
+    if(!lastEstimate || !lastData) { alert('Get an estimate first'); return; }
+    const toSave = {...lastData, estimated_price:lastEstimate, timestamp: new Date().toISOString()};
+    try {
+      const resp = await fetch('/save', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(toSave)
+      });
+      const json = await resp.json();
+      if(json.message) {
+        alert('Saved ✅');
+        loadDashboard();
+      } else {
+        alert('Save failed: ' + (json.error||JSON.stringify(json)));
+      }
+    } catch(err){
+      console.error(err); alert('Save request failed');
+    }
+  });
+
+  // Reports: load table and search/filter
+  async function loadReports(){
+    try {
+      const resp = await fetch('/valuations');
+      if(!resp.ok){ document.getElementById('reports-body').innerHTML = '<tr><td colspan="7">No reports</td></tr>'; return; }
+      const data = await resp.json();
+      renderReportsTable(data);
+    } catch(err){ console.error(err); }
+  }
+
+  function renderReportsTable(data){
+    const tbody = document.getElementById('reports-body');
+    tbody.innerHTML = '';
+    if(!Array.isArray(data) || data.length===0){
+      tbody.innerHTML = '<tr><td colspan="7">No saved valuations</td></tr>';
+      return;
+    }
+    // sort newest first
+    data.sort((a,b)=> new Date(b.timestamp||b.time||0) - new Date(a.timestamp||a.time||0));
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      const ts = row.timestamp ? new Date(row.timestamp).toLocaleString() : '';
+      const state = row.state||'';
+      const town = row.area||row.lga||'';
+      const type = row.title||'';
+      const beds = row.bedrooms||'';
+      const price = Number(row.estimated_price||row.price||0);
+      tr.innerHTML = `<td>${ts}</td><td>${state}</td><td>${town}</td><td>${type}</td><td>${beds}</td><td>₦${price.toLocaleString()}</td>
+                      <td><button class="btn ghost" onclick="downloadReport('${encodeURIComponent(JSON.stringify(row))}')">Download</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // simple report download per-row (generates CSV for single row)
+  window.downloadReport = function(encodedRow){
+    const row = JSON.parse(decodeURIComponent(encodedRow));
+    const keys = Object.keys(row);
+    const csv = [keys.join(','), keys.map(k=> `"${String(row[k]||'').replace(/"/g,'""')}"`).join(',')].join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'valuation_report.csv'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  // search and filter bindings
+  document.getElementById('report-search').addEventListener('input', async (e)=>{
+    const q = e.target.value.toLowerCase();
+    try {
+      const resp = await fetch('/valuations');
+      if(!resp.ok) return;
+      const data = await resp.json();
+      const filtered = data.filter(r=>{
+        return JSON.stringify(r).toLowerCase().includes(q);
+      });
+      renderReportsTable(filtered);
+    } catch(err){ console.error(err); }
+  });
+  document.getElementById('report-filter').addEventListener('change', async (e)=>{
+    const val = e.target.value;
+    try {
+      const resp = await fetch('/valuations');
+      if(!resp.ok) return;
+      let data = await resp.json();
+      if(val) data = data.filter(r => (r.title||'')===val);
+      renderReportsTable(data);
+    } catch(err){ console.error(err); }
+  });
+  document.getElementById('refresh-reports').addEventListener('click', loadReports);
+
+  async function loadCharts() {
+    try {
+        const res = await fetch('/valuations');
+        const data = await res.json();
+
+        if (!Array.isArray(data)) return;
+
+        // Convert timestamps to months and group by average price
+        const priceByMonth = {};
+        data.forEach(item => {
+            if (item.timestamp && item.estimated_price) {
+                const month = new Date(item.timestamp).toLocaleString('default', { month: 'short', year: 'numeric' });
+                if (!priceByMonth[month]) priceByMonth[month] = [];
+                priceByMonth[month].push(Number(item.estimated_price));
+            }
+        });
+
+        const labels = Object.keys(priceByMonth);
+        const avgPrices = labels.map(month => {
+            const prices = priceByMonth[month];
+            return prices.reduce((a, b) => a + b, 0) / prices.length;
+        });
+
+        const chartData = {
+            labels,
+            datasets: [{
+                label: 'Average Estimated Price (₦)',
+                data: avgPrices,
+                fill: false,
+                borderColor: '#007bff',
+                tension: 0.3,
+                backgroundColor: 'rgba(0, 123, 255, 0.2)',
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        };
+
+        // Dashboard Chart
+        const dashboardCtx = document.getElementById('dashboardChart');
+        if (dashboardCtx) {
+            new Chart(dashboardCtx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, title: { display: true, text: '₦ (Price)' } },
+                        x: { title: { display: true, text: 'Month' } }
+                    }
+                }
+            });
+        }
+
+        // Market Trends Chart
+        const marketCtx = document.getElementById('marketTrendsChart');
+        if (marketCtx) {
+            new Chart(marketCtx, {
+                type: 'bar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: true } },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: '₦ (Average Price)' } },
+                        x: { title: { display: true, text: 'Month' } }
+                    }
+                }
+            });
+        }
+
+    } catch (err) {
+        console.error('Chart load error:', err);
+    }
+}
+
+// Call this after valuations load or on page load
+document.addEventListener('DOMContentLoaded', loadCharts);
+
+
+  // initial
+  showPage('dashboard');
+  // refresh dashboard every minute
+  setInterval(loadDashboard, 60000);
+</script>
+</body>
+</html>
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Estate Price Estimator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f2f2f2;
+    }
+    label, input, select {
+      display: block;
+      margin-bottom: 15px;
+      width: 100%;
+    }
+    input[type="number"], select, input[type="text"] {
+      padding: 10px;
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #dff0d8;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🏠 Nigerian Estate Price Estimator</h2>
+
+  <form id="predict-form">
+    <label>Bedrooms:
+      <input type="number" name="bedrooms" required>
+    </label>
+
+    <label>Bathrooms:
+      <input type="number" name="bathrooms" required>
+    </label>
+
+    <label>Toilets:
+      <input type="number" name="toilets" required>
+    </label>
+
+    <label>Parking Space:
+      <input type="number" name="parking_space" required>
+    </label>
+
+    <label>Title:
+      <select name="title">
+        <option>Detached Duplex</option>
+        <option>Terraced Duplexes</option>
+        <option>Bungalow</option>
+        <option>Flat</option>
+      </select>
+    </label>
+
+    <label>Town:
+      <input type="text" name="town" required>
+    </label>
+
+    <label>State:
+      <select name="state">
+        <option>Abuja</option>
+        <option>Lagos</option>
+        <option>Kano</option>
+        <option>Enugu</option>
+      </select>
+    </label>
+
+    <button type="submit">Estimate Price</button>
+    <button type="button" id="save-btn">Save Valuation</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById('predict-form');
+    const resultBox = document.getElementById('result');
+    const saveBtn = document.getElementById('save-btn');
+
+    let lastEstimate = null;
+    let lastData = null;
+
+    // --- Predict price ---
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const data = {};
+
+      formData.forEach((value, key) => {
+        // Convert numeric inputs to numbers
+        const numValue = Number(value);
+        data[key] = isNaN(numValue) ? value : numValue;
+      });
+
+      fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(res => {
+        if (res.estimated_price) {
+          lastEstimate = res.estimated_price;
+          lastData = data;
+
+          resultBox.innerHTML = `Estimated Price: ₦${res.estimated_price.toLocaleString()}`;
+        } else {
+          resultBox.innerHTML = `Error: ${res.error || 'Unable to get estimate.'}`;
+        }
+      })
+      .catch(err => {
+        resultBox.innerHTML = 'Something went wrong. Check console.';
+        console.error(err);
+      });
+    });
+
+    // --- Save valuation ---
+    saveBtn.addEventListener('click', async () => {
+      if (!lastEstimate || !lastData) {
+        alert("Please estimate a price first before saving!");
+        return;
+      }
+
+      const dataToSave = { ...lastData, estimated_price: lastEstimate };
+
+      const response = await fetch("/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataToSave)
+      });
+
+      const result = await response.json();
+      alert(result.message || result.error || "Unexpected response");
+    });
+  </script>
+</body>
+</html>
+ -->

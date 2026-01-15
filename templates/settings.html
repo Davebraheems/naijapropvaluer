@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Estate Valuation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='js/settings.js') }}"></script>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h2>Estate Valuation</h2>
+            <nav>
+                <a href="/">Dashboard</a>
+                <a href="/new">New Valuation</a>
+                <a href="/reports">Reports</a>
+                <a href="/market">Market Trends</a>
+                <a href="/settings" class="active">Settings</a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <h1>Settings</h1>
+
+            <section class="settings-section">
+                <h2>Notification Preferences</h2>
+                <p>Manage how you receive updates</p>
+
+                <div class="setting-item">
+                    <label>Email Notifications</label>
+                    <input type="checkbox" id="email_notifications">
+                    <small>Receive email updates about new valuations</small>
+                </div>
+
+                <div class="setting-item">
+                    <label>Market Reports</label>
+                    <input type="checkbox" id="market_reports">
+                    <small>Weekly market trend reports</small>
+                </div>
+
+                <div class="setting-item">
+                    <label>Price Alerts</label>
+                    <input type="checkbox" id="price_alerts">
+                    <small>Get notified when property prices change significantly</small>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <h2>Valuation Settings</h2>
+                <p>Configure default valuation parameters</p>
+
+                <label for="default_state">Default State</label>
+                <input type="text" id="default_state" placeholder="Lagos">
+
+                <label for="currency_format">Currency Format</label>
+                <input type="text" id="currency_format" placeholder="NGN">
+
+                <button id="save-btn">Save Settings</button>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
